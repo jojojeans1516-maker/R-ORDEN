@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F7B5F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>RÉORDEN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{--bg:#F5F7F3;--surface:#FFFFFF;--ink:#13271F;--mute:#5A6B63;--line:#DCE3DD;--green:#0F7B5F;--onGreen:#FFFFFF;--gold:#E3A008;--red:#B83A26;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1814;--surface:#16241E;--ink:#EAF2ED;--mute:#9DB0A6;--line:#27382F;--green:#35C79C;--onGreen:#08201A;--gold:#F0B73A;--red:#F08A76}}
+:root[data-theme="dark"]{--bg:#0E1814;--surface:#16241E;--ink:#EAF2ED;--mute:#9DB0A6;--line:#27382F;--green:#35C79C;--onGreen:#08201A;--gold:#F0B73A;--red:#F08A76}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 110px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:2rem;font-weight:800;letter-spacing:-.02em;line-height:1}
+.sub{color:var(--mute);margin:4px 0 0;font-size:.95rem}
+button,input,select,textarea{font:inherit;color:inherit}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--green);color:var(--onGreen);border-color:var(--green)}
+h2{font-size:1.05rem;margin:22px 0 8px;font-weight:600}
+h2 small{color:var(--mute);font-weight:400}
+.item{display:grid;grid-template-columns:64px 1fr;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--green);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.item[data-t="reunion"]{border-left-color:#4A6FD0}
+.item[data-t="evenement"]{border-left-color:var(--gold)}
+.item[data-t="voyage"]{border-left-color:#C0568C}
+.item[data-t="emploi"]{border-left-color:var(--mute)}
+.time{font-weight:600;font-variant-numeric:tabular-nums}
+.item b{display:block}
+.meta{color:var(--mute);font-size:.9rem}
+.warn{color:var(--red);font-size:.9rem;font-weight:600}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--mute)}
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--green);color:var(--onGreen);border:0;border-radius:999px;padding:14px 22px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+dialog{width:min(560px,calc(100% - 24px));border:0;border-radius:16px;padding:20px;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer;background:var(--green);color:var(--onGreen)}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn.del{background:none;color:var(--red);margin-left:auto}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.help p{color:var(--mute);margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>RÉORDEN</h1><p class="sub" id="today"></p></div>
+ <button class="ghost" id="helpBtn">Installer</button>
+</header>
+<div class="chips" id="chips" role="group" aria-label="Filtrer par type"></div>
+<div id="list"></div>
+</main>
+<button class="fab" id="add">Ajouter</button>
+
+<dialog id="dlg">
+ <form id="form" method="dialog" onsubmit="return false">
+  <h2 id="dlgTitle" style="margin-top:0">Nouvel élément</h2>
+  <label for="title">Titre</label><input id="title" required maxlength="80">
+  <label for="type">Type</label><select id="type"></select>
+  <div class="row">
+   <div><label for="date" id="dateLbl">Date</label><input id="date" type="date" required></div>
+   <div id="endWrap" hidden><label for="end">Date de retour</label><input id="end" type="date"></div>
+  </div>
+  <div class="row" id="timeWrap">
+   <div><label for="start">Début</label><input id="start" type="time"></div>
+   <div><label for="stop">Fin</label><input id="stop" type="time"></div>
+  </div>
+  <label for="place">Lieu</label><input id="place" maxlength="80">
+  <label for="notes">Notes</label><textarea id="notes" rows="3" maxlength="500"></textarea>
+  <div class="actions">
+   <button class="btn" id="save" type="button">Enregistrer</button>
+   <button class="btn sec" id="cancel" type="button">Annuler</button>
+   <button class="btn del" id="del" type="button" hidden>Supprimer</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="help" class="help">
+ <h2 style="margin-top:0">Installer RÉORDEN sur votre téléphone</h2>
+ <p><b>Android (Chrome)</b> : ouvrez le menu ⋮ puis « Ajouter à l’écran d’accueil » ou « Installer l’application ».</p>
+ <p><b>iPhone (Safari)</b> : touchez Partager, puis « Sur l’écran d’accueil ».</p>
+ <p>Vos données restent sur cet appareil, dans ce navigateur. Elles ne sont envoyées nulle part.</p>
+ <div class="actions"><button class="btn" id="helpClose" type="button">Fermer</button></div>
+</dialog>
+
+<script>
+const KEY="reorden:v1";
+const TYPES={rdv:"Rendez-vous",reunion:"Réunion",evenement:"Évènement",voyage:"Voyage ou vacances",emploi:"Emploi du temps (chaque semaine)"};
+let items=[],filter="all",editing=null;
+const $=id=>document.getElementById(id);
+function load(){try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const mins=t=>t?(+t.slice(0,2))*60+(+t.slice(3,5)):null;
+const fmtDay=d=>d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function occurrences(){
+ const out={},start=new Date();start.setHours(0,0,0,0);
+ for(let i=0;i<60;i++){
+  const d=new Date(start);d.setDate(d.getDate()+i);const k=ymd(d);
+  for(const it of items){
+   if(filter!=="all"&&it.type!==filter)continue;
+   let hit=false,tag="";
+   if(it.type==="emploi")hit=it.date<=k&&parse(it.date).getDay()===d.getDay();
+   else if(it.type==="voyage"&&it.end&&it.end>it.date){hit=it.date<=k&&k<=it.end;tag=k===it.date?"Départ":k===it.end?"Retour":"Sur place"}
+   else hit=it.date===k;
+   if(hit)(out[k]=out[k]||[]).push({it,tag});
+  }
+  if(out[k])out[k].sort((a,b)=>(a.it.start||"99").localeCompare(b.it.start||"99"));
+ }
+ return out;
+}
+function conflicts(list){
+ const set=new Set();
+ const t=list.filter(x=>x.it.start&&x.it.type!=="voyage");
+ for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){
+  const a=t[i].it,b=t[j].it,as=mins(a.start),ae=mins(a.stop)||as+60,bs=mins(b.start),be=mins(b.stop)||bs+60;
+  if(as<be&&bs<ae){set.add(a.id);set.add(b.id)}
+ }
+ return set;
+}
+function render(){
+ $("today").textContent=fmtDay(new Date());
+ $("chips").innerHTML=[["all","Tout"],...Object.entries(TYPES).map(([k,v])=>[k,v.replace(" (chaque semaine)","")])]
+  .map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${v}</button>`).join("");
+ const occ=occurrences(),keys=Object.keys(occ);
+ if(!keys.length){$("list").innerHTML=`<div class="empty">Rien de prévu dans les 60 prochains jours.<br>Touchez « Ajouter » pour planifier un rendez-vous, une réunion ou un voyage.</div>`;return}
+ const todayK=ymd(new Date());
+ $("list").innerHTML=keys.map(k=>{
+  const c=conflicts(occ[k]);
+  return `<h2>${k===todayK?"Aujourd’hui":fmtDay(parse(k))}${k===todayK?` <small>${fmtDay(parse(k))}</small>`:""}</h2>`+
+  occ[k].map(({it,tag})=>`<button class="item" data-t="${it.type}" data-id="${it.id}">
+   <span class="time">${it.start?it.start+(it.stop?"<br><span class='meta'>"+it.stop+"</span>":""):"Journée"}</span>
+   <span><b>${esc(it.title)}</b><span class="meta">${TYPES[it.type].replace(" (chaque semaine)","")}${tag?" · "+tag:""}${it.place?" · "+esc(it.place):""}</span>
+   ${c.has(it.id)?`<br><span class="warn">Conflit d’horaire</span>`:""}</span></button>`).join("");
+ }).join("");
+}
+function openForm(it){
+ editing=it||null;
+ $("dlgTitle").textContent=it?"Modifier":"Nouvel élément";
+ $("title").value=it?.title||"";$("type").value=it?.type||"rdv";
+ $("date").value=it?.date||ymd(new Date());$("end").value=it?.end||"";
+ $("start").value=it?.start||"";$("stop").value=it?.stop||"";
+ $("place").value=it?.place||"";$("notes").value=it?.notes||"";
+ $("del").hidden=!it;toggle();$("dlg").showModal();
+}
+function toggle(){
+ const t=$("type").value;
+ $("endWrap").hidden=t!=="voyage";
+ $("dateLbl").textContent=t==="voyage"?"Date de départ":t==="emploi"?"À partir du":"Date";
+}
+$("type").innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("type").onchange=toggle;
+$("add").onclick=()=>openForm();
+$("cancel").onclick=()=>$("dlg").close();
+$("save").onclick=()=>{
+ const title=$("title").value.trim(),date=$("date").value;
+ if(!title||!date){$("title").reportValidity();$("date").reportValidity();return}
+ const end=$("end").value;
+ if($("type").value==="voyage"&&end&&end<date){$("end").setCustomValidity("Le retour doit être après le départ.");$("end").reportValidity();return}
+ $("end").setCustomValidity("");
+ const data={title,type:$("type").value,date,end:$("type").value==="voyage"?end:"",start:$("start").value,stop:$("stop").value,place:$("place").value.trim(),notes:$("notes").value.trim()};
+ if(editing)Object.assign(editing,data);else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data});
+ save();$("dlg").close();render();
+};
+$("del").onclick=()=>{if(editing&&confirm("Supprimer cet élément ?")){items=items.filter(x=>x!==editing);save();$("dlg").close();render()}};
+$("list").onclick=e=>{const b=e.target.closest(".item");if(b)openForm(items.find(x=>x.id===b.dataset.id))};
+$("chips").onclick=e=>{const b=e.target.closest(".chip");if(b){filter=b.dataset.f;render()}};
+$("helpBtn").onclick=()=>$("help").showModal();
+$("helpClose").onclick=()=>$("help").close();
+load();render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(function(){})}
+</script>
+</body>
+</html>
